@@ -63,7 +63,22 @@ def generate_text(start: float, end: float, text: str) -> dict:
 
 
 def main() -> None:
-    pass
+    parser = argparse.ArgumentParser(
+        description="Generate YouTube Shorts clips from a video."
+    )
+    parser.add_argument("video_path", help="Path to the input video file")
+    args = parser.parse_args()
+
+    if not os.path.isfile(args.video_path):
+        print(f"Error: file '{args.video_path}' not found.")
+        sys.exit(1)
+
+    if shutil.which("ffmpeg") is None:
+        print("Error: ffmpeg not found. Install it with: sudo apt install ffmpeg")
+        sys.exit(1)
+
+    # Placeholder — rest of pipeline goes here
+    print("Validation passed. Pipeline not yet implemented.")
 
 
 if __name__ == "__main__":
