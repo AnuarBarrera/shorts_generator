@@ -155,3 +155,30 @@ def test_select_clips_returns_sorted_by_rank():
     scored = [(10, 0, 45, "a"), (5, 60, 105, "b")]
     result = select_clips(scored)
     assert result[0][0] == 10
+
+
+# --- cut_clip tests ---
+
+from shorts_generator import cut_clip
+
+
+def test_cut_clip_calls_ffmpeg(tmp_path):
+    output = str(tmp_path / "clip.mp4")
+    mock_result = MagicMock(returncode=0, stderr="")
+    with patch("subprocess.run", return_value=mock_result) as mock_run:
+        cut_clip("input.mp4", 10.0, 55.0, output)
+    call_args = mock_run.call_args[0][0]
+    assert "ffmpeg" in call_args
+    assert "-ss" in call_args
+    assert "-to" in call_args
+    assert "-c" in call_args
+    assert "copy" in call_args
+    assert "-y" in call_args
+
+
+def test_cut_clip_ffmpeg_failure_raises(tmp_path):
+    output = str(tmp_path / "clip.mp4")
+    mock_result = MagicMock(returncode=1, stderr="some error")
+    with patch("subprocess.run", return_value=mock_result):
+        with pytest.raises(RuntimeError, match="some error"):
+            cut_clip("input.mp4", 10.0, 55.0, output)

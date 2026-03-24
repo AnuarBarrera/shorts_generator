@@ -130,7 +130,18 @@ def select_clips(scored_windows: list[tuple], max_clips: int = MAX_CLIPS) -> lis
 
 
 def cut_clip(input_path: str, start: float, end: float, output_path: str) -> None:
-    pass
+    cmd = [
+        "ffmpeg",
+        "-i", input_path,
+        "-ss", str(start),
+        "-to", str(end),
+        "-c", "copy",
+        "-y",
+        output_path,
+    ]
+    result = subprocess.run(cmd, capture_output=True, text=True)
+    if result.returncode != 0:
+        raise RuntimeError(result.stderr)
 
 
 def generate_text(start: float, end: float, text: str) -> dict:
