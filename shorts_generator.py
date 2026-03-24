@@ -145,7 +145,32 @@ def cut_clip(input_path: str, start: float, end: float, output_path: str) -> Non
 
 
 def generate_text(start: float, end: float, text: str) -> dict:
-    pass
+    # Titulo
+    parts = re.split(r"[.?!]", text)
+    titulo = ""
+    for part in parts:
+        stripped = part.strip()
+        if len(stripped) >= 10:
+            titulo = stripped[:60]
+            break
+    if not titulo:
+        titulo = text.strip()[:60]
+
+    # Hook
+    words = text.split()
+    hook = " ".join(words[:6]) + "..."
+
+    # Hashtags
+    text_lower = text.lower()
+    found_keywords = [kw for kw in KEYWORDS if kw in text_lower]
+    fixed_tags = "#shorts #tiktok #reels"
+    if len(found_keywords) >= 2:
+        extra = " ".join(f"#{kw}" for kw in found_keywords[:2])
+    else:
+        extra = "#workshop #aprendizaje"
+    hashtags = f"{fixed_tags} {extra}"
+
+    return {"titulo": titulo, "hook": hook, "hashtags": hashtags}
 
 
 def main() -> None:

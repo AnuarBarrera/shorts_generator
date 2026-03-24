@@ -182,3 +182,47 @@ def test_cut_clip_ffmpeg_failure_raises(tmp_path):
     with patch("subprocess.run", return_value=mock_result):
         with pytest.raises(RuntimeError, match="some error"):
             cut_clip("input.mp4", 10.0, 55.0, output)
+
+
+# --- generate_text tests ---
+
+from shorts_generator import generate_text
+
+
+def test_generate_text_titulo_from_first_sentence():
+    result = generate_text(0, 45, "Este es el titulo. Y esta es la segunda oración.")
+    assert result["titulo"] == "Este es el titulo"
+
+
+def test_generate_text_titulo_truncated_to_60():
+    long = "A" * 100
+    result = generate_text(0, 45, long)
+    assert len(result["titulo"]) <= 60
+
+
+def test_generate_text_titulo_fallback_no_sentence():
+    text = "Sin puntuacion aqui pero hay texto suficiente para el titulo"
+    result = generate_text(0, 45, text)
+    assert len(result["titulo"]) <= 60
+    assert len(result["titulo"]) > 0
+
+
+def test_generate_text_hook():
+    result = generate_text(0, 45, "Uno dos tres cuatro cinco seis siete ocho")
+    assert result["hook"] == "Uno dos tres cuatro cinco seis..."
+
+
+def test_generate_text_hashtags_with_keywords():
+    result = generate_text(0, 45, "un consejo sobre el error cometido")
+    hashtags = result["hashtags"]
+    assert "#shorts" in hashtags
+    assert "#tiktok" in hashtags
+    assert "#reels" in hashtags
+    keyword_tags = [h for h in hashtags.split() if h not in ("#shorts", "#tiktok", "#reels")]
+    assert len(keyword_tags) == 2
+
+
+def test_generate_text_hashtags_fallback():
+    result = generate_text(0, 45, "texto sin palabras clave especiales aqui")
+    assert "#workshop" in result["hashtags"]
+    assert "#aprendizaje" in result["hashtags"]
