@@ -73,11 +73,39 @@ def build_windows(segments: list[dict]) -> list[tuple]:
 
 
 def score_window(start: float, end: float, text: str) -> int:
-    pass
+    score = 0
+    duration = end - start
+    text_lower = text.lower()
+    words = text_lower.split()
+
+    # Keyword scoring (deduplicated)
+    found_keywords = {kw for kw in KEYWORDS if kw in text_lower}
+    score += len(found_keywords) * 2
+
+    # Word density
+    if duration > 0 and len(words) / duration > WORD_DENSITY_THRESHOLD:
+        score += 3
+
+    # Hook phrase in first 10 words
+    first_ten = " ".join(words[:10])
+    for phrase in HOOK_PHRASES:
+        if phrase in first_ten:
+            score += 5
+            break  # only one hook bonus per window
+
+    # Duration sweet spot
+    if TARGET_MIN <= duration <= TARGET_MAX:
+        score += 1
+
+    return score
 
 
 def score_windows(windows: list[tuple]) -> list[tuple]:
-    pass
+    scored = []
+    for start, end, text in windows:
+        s = score_window(start, end, text)
+        scored.append((s, start, end, text))
+    return sorted(scored, key=lambda x: x[0], reverse=True)
 
 
 def select_clips(scored_windows: list[tuple], max_clips: int = MAX_CLIPS) -> list[tuple]:

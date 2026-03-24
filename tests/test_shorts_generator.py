@@ -69,3 +69,53 @@ def test_build_windows_concatenates_text():
     assert len(windows) == 1
     assert "hola" in windows[0][2]
     assert "mundo" in windows[0][2]
+
+
+# --- score_window / score_windows tests ---
+
+from shorts_generator import score_window, score_windows
+
+
+def test_score_keyword_hit():
+    score = score_window(0, 45, "Este es un consejo importante")
+    assert score >= 2
+
+
+def test_score_keyword_deduplication():
+    score_double = score_window(0, 45, "consejo consejo")
+    score_single = score_window(0, 45, "consejo")
+    assert score_double == score_single
+
+
+def test_score_multiple_keywords():
+    score = score_window(0, 45, "un consejo sobre el error")
+    assert score >= 4
+
+
+def test_score_word_density_bonus():
+    text = " ".join(["palabra"] * 120)
+    score = score_window(0, 45, text)
+    assert score >= 3
+
+
+def test_score_hook_phrase_bonus():
+    score = score_window(0, 45, "¿Cómo puedes mejorar esto")
+    assert score >= 5
+
+
+def test_score_hook_phrase_case_insensitive():
+    score_lower = score_window(0, 45, "¿cómo puedes mejorar")
+    score_upper = score_window(0, 45, "¿Cómo puedes mejorar")
+    assert score_lower == score_upper
+
+
+def test_score_duration_bonus():
+    score_in = score_window(0, 45, "texto")
+    score_out = score_window(0, 30, "texto")
+    assert score_in > score_out
+
+
+def test_score_windows_sorts_descending():
+    windows = [(0, 45, "consejo error importante"), (100, 145, "texto sin keywords")]
+    scored = score_windows(windows)
+    assert scored[0][0] >= scored[1][0]
