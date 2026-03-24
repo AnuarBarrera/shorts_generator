@@ -119,3 +119,39 @@ def test_score_windows_sorts_descending():
     windows = [(0, 45, "consejo error importante"), (100, 145, "texto sin keywords")]
     scored = score_windows(windows)
     assert scored[0][0] >= scored[1][0]
+
+
+# --- select_clips tests ---
+
+from shorts_generator import select_clips
+
+
+def test_select_clips_basic():
+    scored = [(10, 0, 45, "a"), (5, 60, 105, "b")]
+    result = select_clips(scored)
+    assert len(result) == 2
+
+
+def test_select_clips_rejects_overlap():
+    scored = [(10, 0, 45, "a"), (8, 20, 65, "b")]
+    result = select_clips(scored)
+    assert len(result) == 1
+    assert result[0][1] == 0
+
+
+def test_select_clips_enforces_gap():
+    scored = [(10, 0, 45, "a"), (8, 48, 93, "b")]
+    result = select_clips(scored)
+    assert len(result) == 1
+
+
+def test_select_clips_respects_max():
+    scored = [(10 - i, i * 60, i * 60 + 45, f"text{i}") for i in range(10)]
+    result = select_clips(scored, max_clips=5)
+    assert len(result) == 5
+
+
+def test_select_clips_returns_sorted_by_rank():
+    scored = [(10, 0, 45, "a"), (5, 60, 105, "b")]
+    result = select_clips(scored)
+    assert result[0][0] == 10

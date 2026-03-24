@@ -109,7 +109,24 @@ def score_windows(windows: list[tuple]) -> list[tuple]:
 
 
 def select_clips(scored_windows: list[tuple], max_clips: int = MAX_CLIPS) -> list[tuple]:
-    pass
+    accepted = []
+    for window in scored_windows:
+        score, start, end = window[0], window[1], window[2]
+        overlaps = False
+        for _, acc_start, acc_end, _ in accepted:
+            # Check overlap: intervals share any time
+            if start < acc_end and end > acc_start:
+                overlaps = True
+                break
+            # Check gap: must be >= MIN_GAP seconds apart
+            if abs(start - acc_end) < MIN_GAP or abs(acc_start - end) < MIN_GAP:
+                overlaps = True
+                break
+        if not overlaps:
+            accepted.append(window)
+        if len(accepted) >= max_clips:
+            break
+    return accepted
 
 
 def cut_clip(input_path: str, start: float, end: float, output_path: str) -> None:
