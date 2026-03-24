@@ -226,3 +226,34 @@ def test_generate_text_hashtags_fallback():
     result = generate_text(0, 45, "texto sin palabras clave especiales aqui")
     assert "#workshop" in result["hashtags"]
     assert "#aprendizaje" in result["hashtags"]
+
+
+# --- transcribe tests ---
+
+from shorts_generator import transcribe
+
+
+def test_transcribe_returns_segments():
+    mock_model = MagicMock()
+    mock_model.transcribe.return_value = {
+        "segments": [
+            {"start": 0.0, "end": 10.0, "text": " Hola mundo"},
+            {"start": 10.0, "end": 20.0, "text": " esto es un test"},
+        ]
+    }
+    with patch("whisper.load_model", return_value=mock_model):
+        segments = transcribe("fake.mp4")
+    assert len(segments) == 2
+    assert segments[0]["start"] == 0.0
+    assert segments[0]["text"] == " Hola mundo"
+
+
+def test_transcribe_uses_spanish():
+    mock_model = MagicMock()
+    mock_model.transcribe.return_value = {"segments": [
+        {"start": 0.0, "end": 5.0, "text": "hola"}
+    ]}
+    with patch("whisper.load_model", return_value=mock_model):
+        transcribe("fake.mp4")
+    call_kwargs = mock_model.transcribe.call_args[1]
+    assert call_kwargs.get("language") == "es"

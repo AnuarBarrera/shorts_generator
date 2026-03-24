@@ -35,7 +35,10 @@ WORD_DENSITY_THRESHOLD = 2.5
 
 
 def transcribe(video_path: str) -> list[dict]:
-    pass
+    print("Transcribing with Whisper (this may take 5–15 minutes)...")
+    model = whisper.load_model("small")
+    result = model.transcribe(video_path, language="es")
+    return result["segments"]
 
 
 def build_windows(segments: list[dict]) -> list[tuple]:
