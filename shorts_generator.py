@@ -191,8 +191,52 @@ def main() -> None:
         print("Error: ffmpeg not found. Install it with: sudo apt install ffmpeg")
         sys.exit(1)
 
-    # Placeholder — rest of pipeline goes here
-    print("Validation passed. Pipeline not yet implemented.")
+    # Transcribe
+    segments = transcribe(args.video_path)
+    if not segments:
+        print("Error: transcript is empty. Check the video has audio.")
+        sys.exit(1)
+
+    # Build, score, select
+    windows = build_windows(segments)
+    scored = score_windows(windows)
+    clips = select_clips(scored)
+
+    if len(clips) < 3:
+        print(f"Notice: only {len(clips)} clip(s) found.")
+
+    # Create output dir
+    try:
+        os.makedirs("clips", exist_ok=True)
+    except PermissionError:
+        print("Error: cannot write to clips/ directory.")
+        sys.exit(1)
+
+    # Cut clips and write text files
+    for rank, (score, start, end, text) in enumerate(clips, start=1):
+        mm = int(start) // 60
+        ss = int(start) % 60
+        stem = f"clip_{rank:02d}_{mm:02d}m{ss:02d}s"
+        mp4_path = os.path.join("clips", f"{stem}.mp4")
+        txt_path = os.path.join("clips", f"{stem}.txt")
+
+        print(f"[{rank}/{len(clips)}] Cutting {stem} (score={score})...")
+        try:
+            cut_clip(args.video_path, start, end, mp4_path)
+        except RuntimeError as e:
+            print(f"Error cutting clip: {e}")
+            continue
+
+        info = generate_text(start, end, text)
+        with open(txt_path, "w", encoding="utf-8") as f:
+            f.write(f"Titulo: {info['titulo']}\n\n")
+            f.write(f"Hook: {info['hook']}\n\n")
+            f.write(f"Hashtags: {info['hashtags']}\n")
+
+        print(f"  Saved: {mp4_path}")
+        print(f"  Text:  {txt_path}")
+
+    print(f"\nDone. {len(clips)} clip(s) saved to clips/")
 
 
 if __name__ == "__main__":

@@ -257,3 +257,25 @@ def test_transcribe_uses_spanish():
         transcribe("fake.mp4")
     call_kwargs = mock_model.transcribe.call_args[1]
     assert call_kwargs.get("language") == "es"
+
+
+# --- pipeline integration test ---
+
+def test_main_full_pipeline(tmp_path):
+    video = tmp_path / "video.mp4"
+    video.write_bytes(b"fake")
+
+    fake_segments = [
+        {"start": 0.0, "end": 20.0, "text": "un consejo importante sobre el error"},
+        {"start": 20.0, "end": 45.0, "text": "lo que nadie te dice sobre los resultados"},
+        {"start": 45.0, "end": 90.0, "text": "texto de relleno sin keywords especiales aqui"},
+    ]
+
+    with patch("sys.argv", ["shorts_generator.py", str(video)]):
+        with patch("shutil.which", return_value="/usr/bin/ffmpeg"):
+            with patch("shorts_generator.transcribe", return_value=fake_segments):
+                with patch("shorts_generator.cut_clip") as mock_cut:
+                    with patch("os.makedirs"):
+                        with patch("builtins.open", MagicMock()):
+                            main()
+    assert mock_cut.called
