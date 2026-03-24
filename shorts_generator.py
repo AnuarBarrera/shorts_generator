@@ -39,7 +39,37 @@ def transcribe(video_path: str) -> list[dict]:
 
 
 def build_windows(segments: list[dict]) -> list[tuple]:
-    pass
+    windows = []
+    i = 0
+    while i < len(segments):
+        start = segments[i]["start"]
+        end = segments[i]["end"]
+        text = segments[i]["text"]
+        duration = end - start
+
+        # Single segment exceeds TARGET_MAX → use as-is
+        if duration > TARGET_MAX:
+            windows.append((start, end, text))
+            i += 1
+            continue
+
+        # Accumulate segments until we hit TARGET_MAX
+        j = i + 1
+        while j < len(segments):
+            next_duration = segments[j]["end"] - start
+            if next_duration > TARGET_MAX:
+                break
+            end = segments[j]["end"]
+            text += segments[j]["text"]
+            duration = end - start
+            j += 1
+
+        if duration >= MIN_WINDOW:
+            windows.append((start, end, text))
+
+        i = j if j > i + 1 else i + 1
+
+    return windows
 
 
 def score_window(start: float, end: float, text: str) -> int:
