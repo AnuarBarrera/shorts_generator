@@ -1,3 +1,6 @@
 venv/
 __pycache__/
 *.pyc
+clips/
+qr.py
+hub-qr.png
